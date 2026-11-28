@@ -8,7 +8,7 @@ Modeled cleanly after [HeyClicky](https://github.com/farzaa/clicky)'s floating m
 
 > **Scope focus:** macOS Desktop first. Offline iPhone P2P remote (`MultipeerConnectivity`) is deferred to Phase 2 / stretch once the desktop loop and demo are rock-solid.
 >
-> **Audited Build Strategy ([`docs/VERIFIER_AUDIT.md`](docs/VERIFIER_AUDIT.md)):** **Option B-Gated — "Chess-First Modular Plov Buddy."** Commit 100% of Hours 0–10 to shipping **Cartridge #1: Plov Chess** (offline Stockfish 19 + Distil Labs tactical coach + Liquid Glass & `libraries.dev/beam` Border Beam overlay, tied to Big Berlin Hack's 16:00 Chess Tournament) at 10/10 polish. Enforce a hard **Sun 02:00 gate**: only if Chess MVP + Distil Eval #1 are green, activate **Cartridge #2: Live Mac Companion** (`AXUIElement` desktop actions + Crimson Border Beam Vonage 2FA freeze).
+> **Build plan ([`docs/BUILD_PLAN.md`](docs/BUILD_PLAN.md)) is the source of truth.** The product is the offline screen helper: Plovik reads the screen through Accessibility, points or acts after approval, and fetches web answers through a nearby device with signal using a sealed ~0.9 KB query. Chess is a showcase skill only, not the Distil training target. Older strategy notes live in [`docs/VERIFIER_AUDIT.md`](docs/VERIFIER_AUDIT.md).
 >
 > **Open Team Workflow ([`docs/TEAM_WORKFLOW.md`](docs/TEAM_WORKFLOW.md)):** All 5 team members and their coding agents are free to build any creative skill plugin (`skills/*.json`), UI upgrade (`buddy-ui/`), macOS shell feature (`app/`), or backend capability (`engine/`). No Distil training is started yet while we validate the live offline Desktop preview.
 
@@ -16,9 +16,9 @@ Modeled cleanly after [HeyClicky](https://github.com/farzaa/clicky)'s floating m
 
 ## Why Plov?
 
-- **100% Offline, ~10x Faster than Cloud Computer Use:** Cloud GUI agents stream screenshots over the internet and take 2–5 seconds per click. Plov captures cross-app & browser Accessibility trees via [`vercel-labs/agent-desktop`](https://github.com/vercel-labs/agent-desktop) (with automatic native Swift `plov-ax` fallback) in milliseconds and runs a Distil Labs fine-tuned **4B** model (`Qwen3.5-4B` / `Qwen3-4B-Instruct-2507`, with cached `0.8B` fallback) locally on Apple Silicon Metal.
+- **100% Offline, ~10x Faster than Cloud Computer Use:** Cloud GUI agents stream screenshots over the internet and take 2–5 seconds per click. Plov captures cross-app & browser Accessibility trees via [`vercel-labs/agent-desktop`](https://github.com/vercel-labs/agent-desktop) (with automatic native Swift `plov-ax` fallback) in milliseconds and runs a Distil Labs fine-tuned **4B** model (`Qwen3.5-4B` / `Qwen3-4B-Instruct-2507`, with compact `2B`/`1.7B` configs and cached `0.8B` fallback) locally on Apple Silicon Metal.
 - **Ultra-Clean Apple-Grade UI (`libraries.dev/beam` + Liquid Glass):** A borderless, non-activating `NSPanel` menu bar companion (`LSUIElement=true`) paired with sleek animated [`BorderBeamKit`](https://libraries.dev/beam) (MIT) state edges around the controlled window / target `AXFrame` (Cobalt-Indigo for Distil, Amber for Base A/B, Crimson for 2FA safety freeze, Emerald for complete), a floating Liquid Glass buddy orb, live **Base vs. Distilled (`⌥⌘M`)** toggle pill, millisecond latency badge, and `NWPathMonitor` offline shield.
-- **Built for Un-Gameable Measurable Distillation Gains:** Every step is a compact strict JSON decision (`visual_task: false`, `output_is_json: true`), scored with deterministic programmatic verifiers (`distil/score_local.py`) across our 40-row locked held-out benchmark including adversarial prompt-injection and destructive 2FA safety traps.
+- **Built for Un-Gameable Measurable Distillation Gains:** Every step is a compact strict JSON decision (`visual_task: false`, `output_is_json: true`), scored with a deterministic local harness (`distil/score_local.py`) on a held-out Contract v2 test set written by different people than the training seeds (covering UI actions, `answer`, `web_search` with zero PII leakage, and destructive 2FA traps). Base vs tuned numbers are published only once measured.
 
 ---
 
@@ -60,10 +60,10 @@ Plov is built end-to-end with **Google DeepMind Gemini 4 (Neon + Carbon)** orche
                                 ^
                                 | Offline trace export & eval loop
 +-------------------------------------------------------------------+
-|  distil/  (Distil Labs 4B Training & Evaluation Pipeline)         |
-|  - Seed + synthetic JSONL datasets (visual_task: false)           |
-|  - Parallel 4B sweep: Qwen3.5-4B + Qwen3-4B-Instruct-2507         |
-|  - PEFT LoRA -> GGUF / merged GGUF conversion + held-out eval     |
+|  distil/  (Distil Labs Contract v2 Training & Eval Pipeline)      |
+|  - Seed (50) + held-out test (48) JSONL (visual_task: false)      |
+|  - Primary 4B sweep: Qwen3.5-4B + Qwen3-4B-Instruct-2507          |
+|  - Compact configs: Qwen3.5-2B + Qwen3-1.7B + held-out eval       |
 +-------------------------------------------------------------------+
 ```
 
@@ -77,7 +77,8 @@ Plov is built end-to-end with **Google DeepMind Gemini 4 (Neon + Carbon)** orche
 | [`buddy-ui/`](buddy-ui/README.md) | React + Vite + TypeScript UI (`bot-avatars` with Outfit Studio + `border-beam` HUD + `?mode=overlay` transparent mode) |
 | [`engine/`](engine/README.md) | Local Python 3.12 daemon (`vercel-labs/agent-desktop` + `plov-ax` hybrid AX driver, 4B-first `llama-server` bridge, Crimson 2FA safety guard, `chDB` telemetry, Gradium hybrid voice, WS `:8765`, `engine/skills/` plugin loader) |
 | [`start-sample.sh`](start-sample.sh) | One-command offline launcher auto-discovering cached 4B GGUF (or 0.8B fallback) and starting `llama-server :8080`, `engine :8765`, and `buddy-ui :5173` |
-| [`distil/`](distil/README.md) | Distil Labs 4B (`Qwen3.5-4B` + `Qwen3-4B-Instruct-2507`) dataset schemas, synthetic data configs, validator, LoRA-to-GGUF conversion, held-out benchmarks |
+| [`distil/`](distil/README.md) | Distil Labs Contract v2 (4B primary `Qwen3.5-4B` + `Qwen3-4B-Instruct-2507`, plus `Qwen3.5-2B` & `Qwen3-1.7B`) dataset schemas, synthetic data configs, validator, LoRA-to-GGUF conversion, held-out benchmarks |
+| [`docs/BUILD_PLAN.md`](docs/BUILD_PLAN.md) | Source-of-truth build plan, Contract v2 architecture, sealed ~0.9 KB web-search relay, and team milestones |
 | [`docs/BUILT_WITH_GEMINI.md`](docs/BUILT_WITH_GEMINI.md) | Engineering showcase: how Plov is built with Gemini 4 (Neon + Carbon) + Firstmate multi-worktree parallel fleets & `agy` swarms |
 | [`web/`](web/README.md) | Project landing page & live Base-vs-Distil benchmark viewer |
 | [`video/`](video/README.md) | 2-minute submission video script, recording checklist, and assets |
@@ -103,7 +104,7 @@ Plov is built end-to-end with **Google DeepMind Gemini 4 (Neon + Carbon)** orche
 - **Homebrew `llama.cpp`** (`brew install llama.cpp`) for local Metal `llama-server`
 - **`agent-desktop` CLI** (`npm install -g agent-desktop`, Apache-2.0) for cross-app/browser accessibility-tree Computer Use (falls back automatically to native Swift `plov-ax` if absent)
 - **Python 3.12** via `uv` (`uv venv --python 3.12`) — required for `chdb` macOS arm64 wheels
-- **Distil Labs CLI** (`distil update && distil auth`) for 4B dataset/SLM runs
+- **Distil Labs CLI** (`distil update && distil auth`) for Contract v2 4B/2B dataset & SLM runs
 
 ### Run the Offline Desktop Preview (1 Command)
 
@@ -128,9 +129,20 @@ Never commit secrets. Copy `.env.example` to `.env` (gitignored) when running on
 - `GRADIUM_API_KEY` — Gradium Realtime Voice API (online mode; offline falls back automatically to local 55 MB Phonon `ptts`)
 - `VONAGE_API_KEY` / `VONAGE_API_SECRET` — Vonage Verify v2 2FA step-up gate
 - `CLICKHOUSE_URL` / `CLICKHOUSE_KEY` *(optional)* — ClickHouse Cloud sync alongside offline `chDB`
-- `TAVILY_API_KEY` *(optional)* — Online pre-flight web context enrichment
+- `TAVILY_API_KEY` — Web search on the answer server
+- `GEMINI_API_KEY` / `GEMINI_MODEL` — Gemini API on the answer server (`GEMINI_MODEL=gemini-4-neon`; key only in local `.env`)
 
 ---
+
+## Models
+
+| Model | Where | Notes |
+|---|---|---|
+| Distil Labs fine-tuned **4B** (`Qwen3.5-4B`, `Qwen3-4B-Instruct-2507`) plus compact `Qwen3.5-2B` & `Qwen3-1.7B` (teacher `zai.glm-5.3-low-thinking`) | On-device decision model in `engine/` via `llama-server` | Text-only AX input, strict Contract v2 JSON output; primary chosen by held-out eval |
+| Base `Qwen3.5-4B` / `Qwen3-4B-Instruct-2507` / `Qwen3.5-2B` / `Qwen3-1.7B` GGUF (with cached `Qwen3.5-0.8B` fallback) | On-device local answers and the base row of the eval | `start-sample.sh` auto-prefers cached 4B GGUFs and falls back cleanly to 0.8B |
+| `gemini-4-neon` via the Gemini API (fallbacks `gemini-3.5-flash`, `gemini-3.1-flash-lite`) | Answer server core path: compresses Tavily results into a signed answer of 480 bytes or less; cloud ceiling row in the eval | Model name set only by `GEMINI_MODEL` |
+| Gradium Phonon 31M EN / Gradium Realtime API | Speech output offline / online | Phonon 31M is Apache-2.0 |
+| Apple on-device speech recognition | Offline speech input on macOS | No Gradium offline speech-to-text exists |
 
 ## Partner Technology Matrix (Big Berlin Hack)
 
@@ -138,7 +150,7 @@ Competition rule: **minimum 4 partner technologies**. Plov integrates **5 core p
 
 | Partner | Role in Plov | Track / Side Challenge |
 |---|---|---|
-| **Distil Labs** | Core fine-tuned **4B** (`Qwen3.5-4B` / `Qwen3-4B-Instruct-2507`) offline `AX-tree -> JSON action` SLM + held-out eval vs. base | **Going Offline** (€2,500 -> €10,000 Final) |
+| **Distil Labs** | Core fine-tuned **4B** (`Qwen3.5-4B` / `Qwen3-4B-Instruct-2507`) & compact `2B`/`1.7B` offline `AX-tree -> JSON action` SLM + held-out eval vs. base | **Going Offline** (€2,500 -> €10,000 Final) |
 | **Gradium** | Hybrid voice: **Realtime Voice API** online + **Phonon 31M (`55 MB` Q4)** offline TTS | **Best use of voice** (€500 + credits) |
 | **ClickHouse (`chDB`)** | Embedded 2.7 ms local SQL trace store, latency telemetry, and eval ledger (+ Cloud sync) | **Best Build** (€500 + credits) |
 | **Vonage** | Verify v2 2FA circuit-breaker before destructive or external OS actions | **Lock It Down with 2FA** (credits + hardware) |
@@ -152,8 +164,8 @@ Competition rule: **minimum 4 partner technologies**. Plov integrates **5 core p
 | Track | Primary Folder | Focus |
 |---|---|---|
 | **1. macOS App & Cursor Buddy UI** | `app/` | Menu bar `NSPanel`, translucent Apple-grade buddy orb, pointing/highlight overlays, `AXUIElement` + `CGEvent` loop |
-| **2. Local Engine & Partner APIs** | `engine/` | Persistent Python 3.12 daemon: `llama-server` wrapper, `chDB` telemetry/traces, Gradium Phonon + Realtime, Vonage Verify 2FA |
-| **3. Distil Labs ML & Benchmarks** | `distil/` | `visual_task: false` JSONL dataset + synthgen, parallel `Qwen3.5-0.8B` + `Qwen3-0.6B/1.7B` sweep, LoRA-to-GGUF conversion, held-out scorecard |
+| **2. Local Engine & Partner APIs** | `engine/` | Persistent Python 3.12 daemon: `agent-desktop` + `plov-ax` hybrid driver, `llama-server` wrapper, `chDB` telemetry/traces, Gradium Phonon + Realtime, Vonage Verify 2FA |
+| **3. Distil Labs ML & Benchmarks** | `distil/` | `visual_task: false` Contract v2 JSONL dataset + synthgen, parallel 4B (`Qwen3.5-4B` + `Qwen3-4B-Instruct-2507`) & 2B/1.7B sweep, LoRA-to-GGUF conversion, held-out scorecard |
 | **4. Security, QA & Repo Ops** | repo-wide | Aikido continuous scans, strict secret hygiene, end-to-end Wi-Fi-OFF smoke tests, submission checklist |
 | **5. Pitch, Web & 2-Min Demo Video** | `web/`, `video/` | Live Base-vs-Distil stage narrative, landing page, 2-min demo video before Sunday 13:30 CET |
 
