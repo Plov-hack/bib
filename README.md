@@ -114,11 +114,7 @@ Bib is built end-to-end with **Google DeepMind Gemini 4 (Neon + Carbon)** orches
 ./start-sample.sh
 ```
 
-Then in a second terminal, launch the floating macOS Clicky shell + click-through `BorderBeam` overlay:
-
-```bash
-cd app && swift run PlovApp
-```
+This also builds, signs and opens the floating macOS shell as `app/.build/Bib.app` (menu bar + click-through `BorderBeam` overlay), so macOS asks Bib for Microphone and Speech Recognition access on the first talk.
 
 - Full browser HUD & Outfit Studio: `http://127.0.0.1:5173`
 - Transparent overlay mode (loaded automatically inside `PlovApp`): `http://127.0.0.1:5173/?mode=overlay`
